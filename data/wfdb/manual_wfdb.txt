@@ -1,0 +1,61 @@
+========================================================================
+MANUAL: PHYSIONET WFDB IMPORT (.dat, .hea)
+Function: abrir_wfdb.m
+========================================================================
+
+1. OVERVIEW
+-----------
+The WFDB (Waveform Database) format is PhysioNet's native architecture. 
+It splits each patient record into a plain-text header (.hea) and a 
+compressed binary signal file (.dat).
+
+Known Issue: The official WFDB Toolbox for MATLAB relies on Java (JNI) 
+and compiled C++ wrappers. On modern UNIX-based systems (especially 
+macOS with Apple Silicon M1/M2/M3 chips), this frequently triggers a 
+critical "java.lang.UnsatisfiedLinkError" crash.
+
+The abrir_wfdb.m function is a 100% native MATLAB binary decoder. It 
+reads raw bytes directly from the .dat file and unpacks PhysioNet's 
+Format 212 compression using bitwise operations, completely bypassing 
+Java and external toolboxes.
+
+2. REQUIREMENTS
+---------------
+- MATLAB (no toolboxes or Java configuration required).
+- The abrir_wfdb.m file in your current working directory.
+- Both the .dat and .hea files of the record located in the same folder 
+  (e.g., 100.dat and 100.hea from the MIT-BIH Arrhythmia Database).
+
+3. SYNTAX
+---------
+[signal, time] = abrir_wfdb(record_name);
+
+Inputs:
+  record_name - Base name of the record WITHOUT file extensions 
+                (e.g., '100', not '100.dat').
+
+Outputs:
+  signal      - Numeric matrix (samples x channels) scaled in mV.
+  time        - Numeric column vector representing time in seconds.
+
+4. USAGE EXAMPLE
+----------------
+% IMPORTANT: Always put a semicolon (;) at the end of the call.
+% Omitting it will cause MATLAB to print hundreds of thousands of rows 
+% in the Command Window.
+[signal, time] = abrir_wfdb('100');
+
+% Plot Channel 1
+figure;
+plot(time, signal(:, 1), 'b');
+title('WFDB Record 100');
+xlabel('Time (Seconds)');
+ylabel('Amplitude (mV)');
+axis tight;
+grid on;
+
+5. NOTES
+--------
+- This decoder is specifically designed for Format 212 (12-bit packed 
+  samples), which is the standard used in MIT-BIH and many classic 
+  PhysioNet databases.
