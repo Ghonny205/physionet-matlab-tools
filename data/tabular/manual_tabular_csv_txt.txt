@@ -1,0 +1,59 @@
+========================================================================
+MANUAL: TABULAR DATA IMPORT (.csv, .txt)
+Function: open_csv.m
+========================================================================
+
+1. OVERVIEW
+-----------
+Flat text files (.csv and .txt) are widely used for exported clinical 
+datasets and lightweight time series. A common issue in MATLAB is that 
+clinical column headers often contain spaces or special characters, 
+triggering VariableNamingRule warnings or syntax errors when accessing 
+columns by name.
+
+The open_csv.m function solves this by using positional matrix indexing 
+(tbl{:, 1} and tbl{:, 2}) instead of relying on header names. This 
+guarantees that the time vector and physiological signal are loaded 
+cleanly regardless of the original header formatting.
+
+2. REQUIREMENTS
+---------------
+- MATLAB (any standard version, no extra toolboxes required).
+- The open_csv.m file must be in your current MATLAB folder or path.
+- A .csv or .txt file with at least two columns (Column 1: Time, 
+  Column 2: Signal amplitude).
+
+3. SYNTAX
+---------
+[sig, t, ch_name] = open_csv(filename);
+
+Inputs:
+  filename  - String or char array with the name/path of the file.
+
+Outputs:
+  sig       - Numeric vector containing the physiological signal.
+  t         - Numeric vector containing the time axis.
+  ch_name   - String with the original name of the second column.
+
+4. USAGE EXAMPLE
+----------------
+% Load data (always include the semicolon to avoid printing the matrix)
+[my_signal, my_time, ch_name] = open_csv('bidmc_01_Signals.csv');
+
+% Plot the first 1000 samples
+figure;
+plot(my_time(1:1000), my_signal(1:1000), 'r');
+title(['Signal: ', ch_name], 'Interpreter', 'none');
+xlabel('Time');
+ylabel('Amplitude');
+grid on;
+
+5. TROUBLESHOOTING
+------------------
+- Purely numeric .txt files without headers: If your .txt file has no 
+  text headers at all, readtable may treat the first row of numbers as 
+  headers. In that specific case, use MATLAB's native readmatrix() 
+  function instead:
+      data = readmatrix('file.txt');
+      t = data(:, 1);
+      sig = data(:, 2);
