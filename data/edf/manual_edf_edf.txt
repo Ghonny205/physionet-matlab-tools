@@ -1,0 +1,59 @@
+========================================================================
+MANUAL: EUROPEAN DATA FORMAT IMPORT (.edf, .edf+)
+Function: abrir_edf.m
+========================================================================
+
+1. OVERVIEW
+-----------
+The European Data Format (EDF/EDF+) is the international standard for 
+EEG and polysomnography recordings, encapsulating metadata and signals 
+in a single file.
+
+Known MATLAB Bug: Many PhysioNet EDF+ files (such as the EEG Motor 
+Movement/Imagery Dataset) include text annotation channels named 
+"Record Time" or "EDF Annotations". Because MATLAB strictly forbids 
+spaces in table variable names, its native edfread() function suffers 
+an internal syntax crash (Error in line 243: 'Record Time' is invalid).
+
+The abrir_edf.m function is a custom low-level binary parser built from 
+scratch. It reads the file at the byte level (int16), automatically 
+skips channels labeled "Annotation" or "Record", demultiplexes the 
+signal matrix, and applies the physical gain and offset calibration 
+factors.
+
+2. REQUIREMENTS
+---------------
+- MATLAB (no Signal Processing Toolbox or edfread required).
+- The abrir_edf.m file in your current working directory.
+- Any standard .edf or .edf+ file (e.g., S001R01.edf or chb01_01.edf).
+
+3. SYNTAX
+---------
+[sig, t, ch_name] = abrir_edf(filename);
+
+Inputs:
+  filename  - String or char array with the name/path of the .edf file.
+
+Outputs:
+  sig       - Numeric column vector of the extracted signal (scaled).
+  t         - Numeric column vector representing time in seconds.
+  ch_name   - String with the label of the extracted sensor/electrode.
+
+4. USAGE EXAMPLE
+----------------
+% Extract the first valid numeric channel, bypassing the MATLAB bug
+[sig, t, ch_name] = abrir_edf('S001R01.edf');
+
+% Plot the first 1000 samples
+figure;
+plot(t(1:1000), sig(1:1000), 'g');
+title(['EDF Signal - Sensor: ', ch_name], 'Interpreter', 'none');
+xlabel('Time (s)');
+ylabel('Amplitude');
+grid on;
+
+5. NOTES
+--------
+- The parser automatically selects the first valid numeric channel to 
+  guarantee an error-free import. If you need to extract a different 
+  channel index, you can modify the ch_idx variable inside abrir_edf.m.
