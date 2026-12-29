@@ -1,0 +1,63 @@
+========================================================================
+MANUAL: HIERARCHICAL DATA FORMAT 5 IMPORT (.h5, .hdf5)
+Function: open_hdf5.m
+========================================================================
+
+1. OVERVIEW
+-----------
+HDF5 (.h5) files act as internal virtual file systems designed for 
+high-resolution, multimodal datasets (such as HeartCycle or BUT CGM on 
+PhysioNet). 
+
+Known Issue: Advanced biomedical databases often store signals inside 
+Compound Datatypes (MATLAB structs) that mix numeric arrays with text 
+metadata (units, timestamps). Passing these structs directly to plot() 
+causes an "Invalid first data argument" error.
+
+The open_hdf5.m function provides an interactive file selector and a 
+smart unpacking routine. It automatically inspects the first group and 
+dataset, detects if the data is wrapped in a struct, discards textual 
+metadata, and returns a clean double-precision numeric array.
+
+2. REQUIREMENTS
+---------------
+- MATLAB (uses native h5info, h5read, and uigetfile functions).
+- The open_hdf5.m file in your current working directory.
+- Any .h5 biomedical file.
+
+3. SYNTAX
+---------
+Option A (Interactive UI):
+[data, internal_path] = open_hdf5();
+
+Option B (Direct path):
+[data, internal_path] = open_hdf5(filename);
+
+Inputs:
+  filename      - (Optional) Path to the .h5 file. If omitted, a file 
+                  explorer window will pop up.
+
+Outputs:
+  data          - Clean double-precision numeric array ready for math 
+                  and plotting.
+  internal_path - String showing the internal HDF5 node that was read.
+
+4. USAGE EXAMPLE
+----------------
+% Open the file interactively
+[my_signal, path_used] = open_hdf5();
+
+% Plot the unpacked signal
+figure;
+plot(my_signal);
+title(['HDF5 Signal: ', path_used], 'Interpreter', 'none');
+xlabel('Samples');
+ylabel('Amplitude');
+grid on;
+
+5. NOTES
+--------
+- By default, the function extracts the first dataset found in the 
+  first group. If your .h5 file contains multiple sensors and you need 
+  a specific one, run h5disp('your_file.h5') in the Command Window to 
+  inspect all available internal paths.
