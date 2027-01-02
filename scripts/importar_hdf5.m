@@ -1,7 +1,7 @@
 function [data, internal_path] = open_hdf5(filename)
 % Load HDF5 biomedical files automatically without specifying a dataset path.
 % Supports flat datasets, nested groups (e.g., Octave-style HeartCycle .h5),
-% and compound structs.
+% and compound structs, returning a 1D or 2D plottable double array.
 
 % Open file picker if no filename is provided
 if nargin < 1 || isempty(filename)
@@ -15,15 +15,16 @@ end
 
 % Collect all datasets recursively from the HDF5 hierarchy
 info = h5info(filename);
-all_ds = collect_datasets(info, struct('path', {}, 'num_elems', {}, 'class', {}));
+all_ds = collect_datasets(info, struct('path', {}, 'num_elems', {}, 'effective_dims', {}, 'class', {}));
 
-% Keep only non-empty numeric or compound datasets
-allowed = {'H5T_FLOAT', 'H5T_INTEGER', 'H5T_COMPOUND'};
-is_valid = arrayfun(@(x) any(strcmp(x.class, allowed)) && x.num_elems > 0, all_ds);
+% Keep only non-empty 1D/2D numeric datasets or compound datasets
+is_valid = arrayfun(@(x) ...
+    ((any(strcmp(x.class, {'H5T_FLOAT', 'H5T_INTEGER'})) && x.effective_dims <= 2) || ...
+     strcmp(x.class, 'H5T_COMPOUND')) && x.num_elems > 0, all_ds);
 candidates = all_ds(is_valid);
 
 if isempty(candidates)
-    error('No numeric or compound datasets were found in this HDF5 file.');
+    error('No 1D or 2D numeric or compound datasets were found in this HDF5 file.');
 end
 
 % Exclude common time and metadata paths when other candidates exist
@@ -41,7 +42,7 @@ end
 [~, order] = sort([candidates.num_elems], 'descend');
 candidates = candidates(order);
 
-% Select the first non-constant numeric dataset
+% Select the first non-constant 1D/2D numeric dataset
 data = [];
 internal_path = '';
 fallback_data = [];
@@ -69,10 +70,10 @@ for k = 1:numel(candidates)
     end
 end
 
-% Fall back to the largest numeric dataset if all candidates are constant
+% Fall back to the largest 1D/2D numeric dataset if all candidates are constant
 if isempty(data)
     if isempty(fallback_data)
-        error('Could not extract a numeric array from this HDF5 file.');
+        error('Could not extract a plottable 1D or 2D numeric array from this HDF5 file.');
     end
     data = fallback_data;
     internal_path = fallback_path;
@@ -90,9 +91,11 @@ function list = collect_datasets(group, list)
         else
             full_path = [group.Name, '/', ds.Name];
         end
+        sz = double(ds.Dataspace.Size);
         list(end + 1) = struct( ...
             'path', full_path, ...
-            'num_elems', prod(double(ds.Dataspace.Size)), ...
+            'num_elems', prod(sz), ...
+            'effective_dims', sum(sz > 1), ...
             'class', ds.Datatype.Class);
     end
     for j = 1:numel(group.Groups)
@@ -107,11 +110,17 @@ function num_data = extract_numeric(raw_data)
         for f = 1:numel(fields)
             val = raw_data.(fields{f});
             if isnumeric(val) && ~isempty(val)
-                num_data = double(val);
-                return;
+                squeezed = squeeze(double(val));
+                if ismatrix(squeezed)
+                    num_data = squeezed;
+                    return;
+                end
             end
         end
     elseif isnumeric(raw_data) && ~isempty(raw_data)
-        num_data = double(raw_data);
+        squeezed = squeeze(double(raw_data));
+        if ismatrix(squeezed)
+            num_data = squeezed;
+        end
     end
 end
